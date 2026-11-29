@@ -27,6 +27,7 @@ export interface CodebuddyConfigInput {
     permissionMode?: string;
     registerSubagentTools?: boolean;
     bridgeMode?: 'mcp' | 'delegate';
+    autoCompactWindow?: string;
     extraArgs?: string[];
     providerName?: string;
     toolName?: string;
@@ -61,6 +62,11 @@ export interface Config {
     registerSubagentTools: Volatile<boolean>;
     /** 工具桥接模式(默认 `mcp`)。 */
     bridgeMode: Volatile<'mcp' | 'delegate'>;
+    /**
+     * CodeBuddy 自动压缩窗口('' = 跟随模型窗口;也接受 `auto` / `400k` / `1m` / token 数)。
+     * 传给 CLI `--autocompact`,并覆盖上报给 dsh 的 contextWindow,clamp 100k–1M。
+     */
+    autoCompactWindow: Volatile<string>;
     /** 追加的额外 CodeBuddy 参数。 */
     extraArgs: string[];
     /** LLM provider 路由名,默认 `codebuddy`。 */

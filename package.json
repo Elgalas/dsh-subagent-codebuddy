@@ -1,6 +1,6 @@
 {
   "name": "@elgalas/dsh-subagent-codebuddy",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "CodeBuddy CLI plugin for DeepSeek Harness (DSH) with main-agent models, subagent delegation, and a DSH-managed MCP tool bridge.",
   "type": "module",
   "main": "./lib/index.js",

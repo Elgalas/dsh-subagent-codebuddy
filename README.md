@@ -3,6 +3,13 @@
 DeepSeek Harness（DSH）的 CodeBuddy CLI 插件，包名为 `@elgalas/dsh-subagent-codebuddy`。
 它通过 ACP 接入 CodeBuddy，主代理可以在模型选择器里直接使用 CodeBuddy 模型，也可以用 DSH 的 `subagent` 工具委派任务。桥接工具由 DSH 按当前会话的权限执行。
 
+## 0.1.4 更新要点
+
+- **上下文窗口设置**：设置页新增「上下文窗口(自动压缩)」（`autoCompactWindow`），传给 CodeBuddy CLI 的 `--autocompact`，并覆盖插件上报给 dsh 的 `contextWindow`，让容量环显示与实际压缩窗口一致；支持留空/`auto`/`400k`/`1m`/token 数，CLI 侧 clamp 到 100k–1M。
+- **读图通道改为 CLI 原生 `ViewImage`**：MCP 工具结果里的图片会被模型能力过滤，改由 CLI 原生读图通道解图；PTC 会话改走 `run_code` 内的 `tools.read_image`，不再让 AGY 转述。
+- **压缩镜像修复**：镜像压缩事务的 checkpoint 改用 `startSeq`/`endSeq`，可压缩区间起点跳过受保护的 system head，避免会话日志在下次加载时报 `crosses an open compaction` 或压缩 protected head 失败。
+- **MCP 工具桥隔离与插件身份迁移**：改用 `@elgalas/dsh-mcp-tool-server` 并按 commit 钉依赖；每会话独立 MCP server 配置，清理陈旧配置，避免串会话。
+
 ## 0.1.3 更新要点
 
 - **模型目录改用 CodeBuddy 实时目录**：展示名带积分倍率（如 `DeepSeek-V4.1-Flash · x0.11`），逐模型给出上下文窗口、可用推理档位与输入模态；
@@ -134,6 +141,14 @@ dsh plugin --profile web add ./elgalas-dsh-subagent-codebuddy-0.1.3.tgz
   换模型必然重开 CodeBuddy 会话（ACL 会话与模型绑定），因此 CLI 侧的对话上下文会重来，dsh 子会话里的消息不受影响。
 - 降级只在当前回合内发生，不会永久改写 `models` 顺序。
 
+### 上下文窗口（自动压缩）
+
+设置页的「上下文窗口(自动压缩)」写入 `autoCompactWindow`，传给 CodeBuddy CLI 的 `--autocompact`，并同时覆盖插件上报给 dsh 的 `contextWindow`，让容量环显示与实际触发压缩的窗口一致。
+
+- 取值：`''` / `auto` 跟随模型窗口；`400000`、`400k`、`1m`、`0.4m` 等 token 数，CLI 侧 clamp 到 100k–1M；非法值按未配置处理。
+- 这是**压缩触发窗口**，不是模型硬上限，不能突破模型本身的上下文规格。
+- 新回合生效；也可用 `extraArgs: ['--autocompact', '400k']` 手动达到同样效果（但 dsh 侧显示值不随之变化）。
+
 ### 配置项
 
 | 键 | 默认 | 含义 |
@@ -143,6 +158,7 @@ dsh plugin --profile web add ./elgalas-dsh-subagent-codebuddy-0.1.3.tgz
 | `permissionMode` | `bypassPermissions` | `--permission-mode`：CodeBuddy 工具调用自动放行 |
 | `models` | `[]` | 模型优先顺序（首位即默认）。配额失败时按此顺序自动降级，见 §二「模型优先顺序与配额降级」 |
 | `defaultEffort` | `""` | 子代理默认思考强度（`""` = 不传 `--effort`）；可选值随目录，常见 `low/medium/high/xhigh/max` |
+| `autoCompactWindow` | `""` | CLI `--autocompact`：`''`/`auto` 跟随模型窗口，或 `400k`/`1m`/数字（clamp 100k–1M）；同时覆盖上报给 dsh 的上下文窗口 |
 | `fallbackOnQuota` | `true` | 配额/限流（429）且本回合零产出时，自动换到 `models` 里的下一个模型并重开 CodeBuddy 会话 |
 | `extraArgs` | `[]` | 追加的 CodeBuddy 参数。`--mcp-config` 由插件管理 |
 | `providerName` | `codebuddy` | LLM provider 路由名 |

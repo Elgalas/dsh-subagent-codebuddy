@@ -66,6 +66,7 @@ import {
   readLiveCatalog,
 } from './catalog.js'
 import type { CatalogSource } from './catalog.js'
+import { autoCompactArgs, contextWindowOverride } from './auto-compact.js'
 
 /**
  * dsh system prompt 的版本哈希(16 位十六进制)。
@@ -226,6 +227,8 @@ export interface CodebuddyAdapterOptions {
   permissionMode: string
   /** 追加的额外 CodeBuddy 参数。 */
   extraArgs: string[]
+  /** 自动压缩窗口设置值(读取时求值;传给 CLI `--autocompact` 并覆盖 dsh 上报窗口)。 */
+  autoCompactWindowOf?: () => string
   /**
    * 工具桥接模式(默认 `mcp`):mcp = spawn 加 `--mcp-config` 连 dsh 的
    * HTTP MCP server;delegate = 旧 DelegateTool 通道(不加该参数)。
@@ -573,6 +576,7 @@ export class CodebuddyLlmAdapter extends LlmAdapter {
       command: this.options.command,
       prefixArgs: this.options.prefixArgs,
       extraArgs: this.options.extraArgs,
+      autoCompactWindow: this.options.autoCompactWindowOf?.(),
       bridgeMode,
       toolSurface,
       ...reasoningEffort === undefined ? {} : { reasoningEffort },
@@ -946,6 +950,7 @@ export class CodebuddyLlmAdapter extends LlmAdapter {
           '--dangerously-skip-permissions',
           ...cliToolPolicyArgs(bridgeMode),
           ...mcpConfigArgs(bridgeMode, purposeCall ? undefined : dshSessionId),
+          ...autoCompactArgs(this.options.autoCompactWindowOf?.()),
           ...this.options.extraArgs,
         ],
         cwd,
@@ -1156,13 +1161,15 @@ export class CodebuddyLlmAdapter extends LlmAdapter {
     // 目录是"我们查到的",models.json 是"用户声明的",两者都不猜。
     const imageCapable = entry === undefined ? this.imageCapableOf(model) : entry.modality === 'multimodal'
     const efforts = entry?.efforts
+    // 用户设置的压缩窗口优先:让 dsh 容量环与 CLI 的触发窗口一致。
+    const windowOverride = contextWindowOverride(this.options.autoCompactWindowOf?.())
     const shared = {
       provider,
       id: model,
       name: entry === undefined ? model : catalogModelName(entry),
       description: entry === undefined ? undefined : `CodeBuddy (ACP) model ${model}`,
       inputModalities: (imageCapable ? ['text', 'image'] : ['text']) as readonly ModelModality[],
-      context: { contextWindow: entry?.contextWindow ?? 1_000_000 },
+      context: { contextWindow: windowOverride ?? entry?.contextWindow ?? 1_000_000 },
     }
     if (efforts === undefined || efforts.length === 0) {
       // 目录明确"无推理档位"的模型不暴露 efforts(传了会被 dsh 拒);目录缺项时

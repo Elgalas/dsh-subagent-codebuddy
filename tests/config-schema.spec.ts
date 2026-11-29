@@ -26,6 +26,7 @@ describe('Config schema', () => {
     expect(value(parsed.model)).toBe('deepseek-v4.1-flash')
     expect(value(parsed.models)).toEqual([])
     expect(value(parsed.defaultEffort)).toBe('')
+    expect(value(parsed.autoCompactWindow)).toBe('')
     expect(value(parsed.fallbackOnQuota)).toBe(true)
   })
 
@@ -33,10 +34,12 @@ describe('Config schema', () => {
     const parsed = parse({
       models: ['deepseek-v4.1-flash', 'hy4free'],
       defaultEffort: 'high',
+      autoCompactWindow: '400k',
       fallbackOnQuota: false,
     })
     expect(value(parsed.models)).toEqual(['deepseek-v4.1-flash', 'hy4free'])
     expect(value(parsed.defaultEffort)).toBe('high')
+    expect(value(parsed.autoCompactWindow)).toBe('400k')
     expect(value(parsed.fallbackOnQuota)).toBe(false)
   })
 })

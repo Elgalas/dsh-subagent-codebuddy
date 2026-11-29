@@ -92,6 +92,8 @@ export interface CodebuddyAdapterOptions {
     permissionMode: string;
     /** 追加的额外 CodeBuddy 参数。 */
     extraArgs: string[];
+    /** 自动压缩窗口设置值(读取时求值;传给 CLI `--autocompact` 并覆盖 dsh 上报窗口)。 */
+    autoCompactWindowOf?: () => string;
     /**
      * 工具桥接模式(默认 `mcp`):mcp = spawn 加 `--mcp-config` 连 dsh 的
      * HTTP MCP server;delegate = 旧 DelegateTool 通道(不加该参数)。

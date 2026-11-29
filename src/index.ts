@@ -49,6 +49,7 @@ export interface CodebuddyConfigInput {
   permissionMode?: string
   registerSubagentTools?: boolean
   bridgeMode?: 'mcp' | 'delegate'
+  autoCompactWindow?: string
   extraArgs?: string[]
   providerName?: string
   toolName?: string
@@ -84,6 +85,11 @@ export interface Config {
   registerSubagentTools: Volatile<boolean>
   /** 工具桥接模式(默认 `mcp`)。 */
   bridgeMode: Volatile<'mcp' | 'delegate'>
+  /**
+   * CodeBuddy 自动压缩窗口('' = 跟随模型窗口;也接受 `auto` / `400k` / `1m` / token 数)。
+   * 传给 CLI `--autocompact`,并覆盖上报给 dsh 的 contextWindow,clamp 100k–1M。
+   */
+  autoCompactWindow: Volatile<string>
   /** 追加的额外 CodeBuddy 参数。 */
   extraArgs: string[]
   /** LLM provider 路由名,默认 `codebuddy`。 */
@@ -149,6 +155,8 @@ export const Config: z<CodebuddyConfigInput, Config> = z.object({
     .description('提供旧版自定义委派工具(subagent_codebuddy / list_codebuddy_models);默认关闭,推荐用通用 subagent 工具 + 模型选择').volatile(),
   bridgeMode: z.union([z.const('mcp'), z.const('delegate')]).default('mcp')
     .description('工具桥接模式:mcp=dsh 提供 HTTP MCP server(完整 schema,推荐);delegate=旧 DelegateTool 通道(回退用)').volatile(),
+  autoCompactWindow: z.string().default('')
+    .description('CodeBuddy 自动压缩窗口:留空/auto 跟随模型窗口;400k/1m/数字(clamp 100k–1M)').volatile(),
   extraArgs: z.array(z.string()).default([]),
   providerName: z.string().default('codebuddy'),
   toolName: z.string().default('subagent_codebuddy'),
@@ -247,6 +255,7 @@ export function apply(ctx: Context, config: Config): void {
     defaultEffortOf: () => settingsOf().defaultEffort,
     permissionMode: eff.permissionMode,
     extraArgs: config.extraArgs,
+    autoCompactWindowOf: () => config.autoCompactWindow.get(),
     bridgeModeOf: () => settingsOf().bridgeMode,
     store: conversations,
     capabilities,

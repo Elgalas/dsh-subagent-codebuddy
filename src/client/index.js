@@ -209,6 +209,7 @@ window.__ModuleLoader__.load({
       const [savedModel, setSavedModel] = react.useState('')
       const [order, setOrder] = react.useState([])
       const [effort, setEffort] = react.useState('')
+      const [autoCompactWindow, setAutoCompactWindow] = react.useState('')
       const [fallbackOnQuota, setFallbackOnQuota] = react.useState(true)
       const [detailText, setDetailText] = react.useState('')
       const [loadingModels, setLoadingModels] = react.useState(false)
@@ -232,6 +233,7 @@ window.__ModuleLoader__.load({
             : []
           setOrder(configured.length > 0 ? configured : (model === '' ? [] : [model]))
           setEffort(typeof v.defaultEffort === 'string' ? v.defaultEffort : '')
+          setAutoCompactWindow(typeof v.autoCompactWindow === 'string' ? v.autoCompactWindow : '')
           setFallbackOnQuota(v.fallbackOnQuota !== false)
           setLegacyTools(v.registerSubagentTools === true)
           setMcpBridge(v.bridgeMode !== 'delegate')
@@ -316,6 +318,17 @@ window.__ModuleLoader__.load({
         try {
           if (value === '') await scope.unset('defaultEffort')
           else await scope.set('defaultEffort', value)
+        } catch { /* 写失败回读还原 */ }
+        loadConfig()
+      }, [scope, loadConfig])
+
+      /** 上下文窗口:写字符串,空 = unset(CLI 跟随模型窗口)。 */
+      const writeAutoCompactWindow = react.useCallback(async (value) => {
+        const trimmed = value.trim()
+        setAutoCompactWindow(trimmed)
+        try {
+          if (trimmed === '') await scope.unset('autoCompactWindow')
+          else await scope.set('autoCompactWindow', trimmed)
         } catch { /* 写失败回读还原 */ }
         loadConfig()
       }, [scope, loadConfig])
@@ -472,6 +485,22 @@ window.__ModuleLoader__.load({
             ),
             react.createElement('p', { className: C.hint },
               '传给 CodeBuddy CLI 的 --effort:未指定时由模型/CLI 自行决定;具体模型支持哪些档位见模型选择器的推理强度菜单(目录里没声明的模型不会显示档位)。'),
+          ),
+
+          // 上下文窗口:CodeBuddy CLI --autocompact
+          react.createElement('div', { className: C.field },
+            react.createElement('div', { className: C.fieldHead },
+              react.createElement('span', { className: C.label }, '上下文窗口(自动压缩)'),
+            ),
+            react.createElement(Input, {
+              type: 'text', value: autoCompactWindow,
+              onChange: (e) => setAutoCompactWindow(e.target.value),
+              onBlur: (e) => writeAutoCompactWindow(e.target.value),
+              placeholder: '留空 / auto / 400k / 1m',
+              className: C.modelField,
+            }),
+            react.createElement('p', { className: C.hint },
+              '传给 CodeBuddy CLI 的 --autocompact:留空或 auto 跟随模型窗口;也可填 token 数(如 400000、400k、1m),CLI clamp 到 100k–1M。这个窗口同时用于 dsh 的容量环显示;新回合生效,不会突破模型本身的硬上限。'),
           ),
 
           // 配额降级开关

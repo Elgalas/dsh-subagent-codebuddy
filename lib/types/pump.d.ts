@@ -84,6 +84,8 @@ export interface PumpHost {
     command: string;
     prefixArgs: string[];
     extraArgs: string[];
+    /** 自动压缩窗口设置值(传给 CLI `--autocompact`)。 */
+    autoCompactWindow?: string;
     /**
      * 工具桥接模式(默认 `mcp`):mcp = spawn 加 `--mcp-config` 连 dsh 的 HTTP
      * MCP server、不发 delegate 注册;delegate = 旧 DelegateTool 通道。
