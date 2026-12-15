@@ -32,6 +32,8 @@ interface WebServerFace {
     kind: 'exact' | 'prefix'
     path: string
     handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void>
+    /** DSH 0.3+ 路由鉴权策略;缺省为 required。旧宿主会忽略该字段。 */
+    auth?: 'anonymous' | 'required' | 'deny'
   }) => () => void
   port?: number
 }
@@ -118,6 +120,9 @@ export function registerCodebuddyModelsRoute(
     disposeRoute = web.register({
       kind: 'exact',
       path: '/api/subagent-codebuddy/models',
+      // DSH 0.3+ 的 web 路由默认 required;本路由自带 isTrustedApiRequest 围栏
+      // (loopback/trusted Host + 同源标记),声明 anonymous 保持旧版可达语义。
+      auth: 'anonymous',
       handler: (req, res) => { void handle(req, res) },
     })
 

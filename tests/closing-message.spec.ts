@@ -12,15 +12,14 @@
  * 测不出 marker 校验(历史教训:旧单测全绿但线上静默失败)。
  */
 import { describe, expect, it, vi } from 'vitest'
-import { Session, isSurfaceEligibleType } from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, checkSessionLog, isSurfaceEligibleType } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import type { SessionDataService } from '@deepseek-ai/dsh-session-data'
+import { Session } from '@deepseek-ai/dsh-session-store'
 import { appendFailureClosingMessage, hasClosingMessage } from '../src/closing-message.ts'
 import type { ClosingMessageSession } from '../src/closing-message.ts'
 
 const SUBAGENT_HEADER = {
-  version: 4,
-  id: 'probe-child',
-  createdAt: Date.now(),
-  isSeeded: false,
   cwd: '/tmp',
   parentSession: 'probe-parent',
   origin: 'subagent',
@@ -30,7 +29,12 @@ const SUBAGENT_HEADER = {
 
 /** 建一个真会话,并开好 turn/step(与 adapter 的 findOpenStep 对齐)。 */
 function realChildSession(): Session {
-  const session = Session.create('probe-child', [], { ...SUBAGENT_HEADER })
+  const id = 'probe-child'
+  const header = buildSessionHeader(id, { ...SUBAGENT_HEADER })
+  const log = checkSessionLog(id, header, [], undefined, 'snapshot')
+  // ArraySessionData 只在读取 state 时使用 service;本测试不涉及该路径。
+  const data = new ArraySessionData(log, {} as SessionDataService)
+  const session = Session.fromData(data, { mode: 'create' })
   session.append('turn/start', { turn: 1 })
   session.append('step/start', { turn: 1, step: 1 })
   return session

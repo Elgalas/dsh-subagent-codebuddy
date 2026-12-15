@@ -1291,13 +1291,18 @@ export class TurnPump {
       const tools = (agent?.ctx as { get?: (key: string) => unknown } | undefined)?.get?.('tools') as
         | {
             register?: (definition: unknown) => unknown
+            getAll?: (scope?: unknown) => readonly { name?: unknown }[]
             schemas?: (scope?: unknown) => readonly { name?: unknown }[]
           }
         | undefined
       if (tools?.register === undefined) return
       // 注册表里已有同名工具(此前注册过、scope 仍在)→ 不重复注册
       // (同 scope 重复注册会抛错,且抛错本身不影响对话)。
-      if ((tools.schemas?.(agent) ?? []).some(schema => schema?.name === name)) return
+      // DSH 0.3+ 的根注册表用 getAll(scope);旧宿主回落 schemas(scope)。
+      const existing = typeof tools.getAll === 'function'
+        ? tools.getAll(agent)
+        : (tools.schemas?.(agent) ?? [])
+      if (existing.some(schema => schema?.name === name)) return
       const dispose = tools.register(defineTool({
         name,
         description: `“${name}” was executed by the CodeBuddy CLI on this session; this tool records`

@@ -3,6 +3,13 @@
 DeepSeek Harness（DSH）的 CodeBuddy CLI 插件，包名为 `@elgalas/dsh-subagent-codebuddy`。
 它通过 ACP 接入 CodeBuddy，主代理可以在模型选择器里直接使用 CodeBuddy 模型，也可以用 DSH 的 `subagent` 工具委派任务。桥接工具由 DSH 按当前会话的权限执行。
 
+## 0.1.5 更新要点
+
+- **适配 dsh 0.3.0-rc.2**：devDependencies/peerDependencies 升至 0.3.0-rc.2（`cordis ^4.2.0`、`schemastery ~3.20.0`，新增 `dsh-session-data`/`dsh-session-store`）；测试改用 `dsh-session-store` 的 `Session.fromData` 构造会话。
+- **工具桥适配 DSH 0.3 根工具注册表**：MCP 桥优先用 `ctx.tools.getAll` 读取当前根注册表（旧宿主回退 `schemas`/`executable`）；`ensureReplayTool` 判重同步改用 `getAll`，修复 0.3 下 MCP `tools/list` 为空、工具无法调用的问题。
+- **MCP 与模型路由显式匿名**：DSH 0.3 Web 路由默认要求登录态，`/api/dsh-mcp` 与 `/api/subagent-codebuddy/models` 声明 `auth: 'anonymous'`，由端点 key / `isTrustedApiRequest` 自行鉴权。
+- **共享包 0.1.4**：`@elgalas/dsh-mcp-tool-server` 同步适配 0.3（peer `^0.3.0-rc.2`、路由 `anonymous`、`tools.getAll`），需与该共享包一起安装。
+
 ## 0.1.4 更新要点
 
 - **上下文窗口设置**：设置页新增「上下文窗口(自动压缩)」（`autoCompactWindow`），传给 CodeBuddy CLI 的 `--autocompact`，并覆盖插件上报给 dsh 的 `contextWindow`，让容量环显示与实际压缩窗口一致；支持留空/`auto`/`400k`/`1m`/token 数，CLI 侧 clamp 到 100k–1M。
@@ -64,27 +71,32 @@ DeepSeek Harness（DSH）的 CodeBuddy CLI 插件，包名为 `@elgalas/dsh-suba
 
 ### 系统要求
 
-- 此版本在 dsh `0.2.2-rc.3` 上验证，专用子代理工具使用新版 `startActivation` 接口。
+- 此版本在 dsh `0.3.0-rc.2` 上验证，专用子代理工具使用新版 `startActivation` 接口。
 - CodeBuddy CLI 已安装并登录（子进程继承登录态）。CLI 需要支持 `--strict-mcp-config`，已在 `2.184.0` 验证该参数。
 - 需运行在**带 `webServer` 服务的 profile**（如 `web`）：`bridgeMode: mcp` 依赖它挂
   MCP 端点；拿不到该服务时端点不注册，`--mcp-config` 不注入（不会报错，但工具桥不可用）
 
 ### 安装插件
 
-`@elgalas/dsh-mcp-tool-server` 由宿主 profile 提供。使用包含 dsh 0.2.2 工具准入修复的共享包 `0.1.3`。先安装共享包，再把 CodeBuddy 插件装入同一个 profile。用桌面版时，在「插件」页面按此顺序添加两个 GitHub 来源。
+`@elgalas/dsh-mcp-tool-server` 由宿主 profile 提供。dsh 0.3 需要包含 0.3 适配的共享包 `0.1.4`（MCP 路由匿名放行与根工具注册表 `getAll`）。先安装共享包，再把 CodeBuddy 插件装入同一个 profile。用桌面版时，在「插件」页面按此顺序添加两个来源。
 
 从旧包名迁移时，先确认同一 profile 内使用共享工具桥的其他插件也支持新包名。然后卸载旧 CodeBuddy 插件和旧共享包（`@flg1217/dsh-mcp-tool-server` 或更早的 `@flg1217/dsh-mcp`），再按下面顺序安装。新包沿用原有配置条目 ID。
 
+从 GitHub 安装（先装共享包，再装 CodeBuddy 插件）：
+
 ```bash
-dsh plugin --profile web add github:Elgalas/dsh-mcp-tool-server#a971a66bd5d590ac0b19d5f4dfae08c827ed2941
+# 共享包钉 0.1.4 标签，含 0.3 适配
+dsh plugin --profile web add github:Elgalas/dsh-mcp-tool-server#v0.1.4
+# 插件钉 0.1.5 提交
+# 例如 github:Elgalas/dsh-subagent-codebuddy#<commit>
 dsh plugin --profile web add github:Elgalas/dsh-subagent-codebuddy
 ```
 
-使用本地安装包时：
+使用本地安装包时（共享包 0.1.4 为 0.3 适配版）：
 
 ```bash
-dsh plugin --profile web add ./elgalas-dsh-mcp-tool-server-0.1.3.tgz
-dsh plugin --profile web add ./elgalas-dsh-subagent-codebuddy-0.1.3.tgz
+dsh plugin --profile web add ./elgalas-dsh-mcp-tool-server-0.1.4.tgz
+dsh plugin --profile web add ./elgalas-dsh-subagent-codebuddy-0.1.5.tgz
 ```
 
 从源码目录安装时，pnpm 可能创建本地链接，导致插件从源码目录解析依赖，找不到装在 profile 里的共享包。更新现有的链接安装时，先从该 profile 移除旧的 CodeBuddy 插件，再安装打包产物。
@@ -301,7 +313,7 @@ pnpm test           # vitest 单元测试
 pnpm typecheck      # tsc --noEmit
 ```
 
-> 本地构建从独立的 `Elgalas/dsh-mcp-tool-server` 仓库获取固定提交的共享包。运行时由 profile 安装同版本的共享模块，满足插件的 peer dependency。
+> 本地构建从独立的 `Elgalas/dsh-mcp-tool-server` 仓库获取固定提交的共享包。运行时由 profile 安装同版本的共享模块，满足插件的 peer dependency。dsh 0.3 需要 0.1.4 适配版（peer `^0.3.0-rc.2`、MCP 路由 `anonymous`、`tools.getAll`）。
 
 ### 分发与发布
 
