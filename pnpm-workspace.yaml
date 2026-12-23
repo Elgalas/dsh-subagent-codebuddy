@@ -5,3 +5,30 @@ allowBuilds:
 
 # dsh 插件的 peer 由宿主提供,不从 registry 自动安装(避免遮蔽宿主)
 autoInstallPeers: false
+
+minimumReleaseAgeExclude:
+  - '@deepseek-ai/dsh-agent@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-atomic-write@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-brand@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-chunked-list@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-client-ui-slots@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-config-editor@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-error@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-jobs@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-llm@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-scope@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-session-data@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-session-format-v0-to-v1@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-session-format@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-session-store@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-session@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-settings@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-shell@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-subagent@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-system-prompt@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-timeout@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-tools@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-typert-protocol@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-util-crypto@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-util-time@0.3.0-rc.5'
+  - '@deepseek-ai/dsh-util-values@0.3.0-rc.5'

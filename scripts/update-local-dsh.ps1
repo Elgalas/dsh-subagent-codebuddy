@@ -24,7 +24,7 @@ Print the update plan and exit without changing anything.
 Profile to update. Defaults to "desktop". Alias: -Profile.
 
 .PARAMETER HostVersion
-Explicit host version to install (for example 0.3.0-rc.4). By default the newest feed release that
+Explicit host version to install (for example 0.3.0-rc.5). By default the newest feed release that
 is compatible with every installed plugin is used; if the newest release is blocked, known older
 releases are tried in descending order.
 
@@ -229,6 +229,14 @@ function Get-FeedInfo {
 function Get-KnownHostRelease {
     param([string]$Version)
     $base = 'https://download.deepseek.com/dsh-desk/bin/win-x64/stable/'
+    if ($Version -eq '0.3.0-rc.5') {
+        return [pscustomobject]@{
+            Version = '0.3.0-rc.5'
+            Url = $base + 'deepseek-harness-0.3.0-rc.5-win-x64.exe'
+            Sha512 = '4yCg1u5eZXULCDoK/B628OdpjNvcCWxz1aKSPz2rjsPCGxCPwSFj8DII0vpZb49oniVvpO3u+Embvk47gbeiXA=='
+            Size = 312752944
+        }
+    }
     if ($Version -eq '0.3.0-rc.4') {
         return [pscustomobject]@{
             Version = '0.3.0-rc.4'
@@ -819,7 +827,7 @@ try {
             $targetRelease = Get-KnownHostRelease $HostVersion
         }
         if (-not $targetRelease) {
-            throw ("Unknown or unsupported -HostVersion '{0}'. Known explicit versions: 0.3.0-rc.4, 0.3.0-rc.2; omit -HostVersion to use the update feed." -f $HostVersion)
+            throw ("Unknown or unsupported -HostVersion '{0}'. Known explicit versions: 0.3.0-rc.5, 0.3.0-rc.4, 0.3.0-rc.2; omit -HostVersion to use the update feed." -f $HostVersion)
         }
     } elseif ($feed) {
         $targetRelease = $feed
@@ -842,7 +850,7 @@ try {
         $blockedTarget = $targetHostVersion
         Write-Log ("DSH {0} is blocked by plugins without a compatible version: {1}. Looking for a compatible older host release." -f $blockedTarget, ($pluginPlan.Blocking -join ', ')) 'WARN'
         $chosen = $false
-        foreach ($knownVersion in @('0.3.0-rc.4', '0.3.0-rc.2')) {
+        foreach ($knownVersion in @('0.3.0-rc.5', '0.3.0-rc.4', '0.3.0-rc.2')) {
             if ((Compare-SemVer $knownVersion $currentHostVersion) -le 0) { continue }
             if ((Compare-SemVer $knownVersion $blockedTarget) -ge 0) { continue }
             $candidateRelease = Get-KnownHostRelease $knownVersion

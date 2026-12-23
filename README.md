@@ -3,6 +3,12 @@
 DeepSeek Harness（DSH）的 CodeBuddy CLI 插件，包名为 `@elgalas/dsh-subagent-codebuddy`。
 它通过 ACP 接入 CodeBuddy，主代理可以在模型选择器里直接使用 CodeBuddy 模型，也可以用 DSH 的 `subagent` 工具委派任务。桥接工具由 DSH 按当前会话的权限执行。
 
+## 0.1.7 更新要点
+
+- **验证并更新到 dsh 0.3.0-rc.5**：devDependencies 中的 `@deepseek-ai/dsh-*` 升至 `0.3.0-rc.5`；peerDependencies 维持 `^0.3.0-rc.2`，继续覆盖 rc.2 到 rc.5。
+- **共享包 0.1.6**：`@elgalas/dsh-mcp-tool-server` 同步更新开发依赖基线到 `0.3.0-rc.5`，插件依赖钉到其 0.1.6 提交。
+- 在 dsh `0.3.0-rc.5` 类型下通过 typecheck 与 297 个测试。
+
 ## 0.1.6 更新要点
 
 - **验证并更新到 dsh 0.3.0-rc.4**：devDependencies 中的 `@deepseek-ai/dsh-*` 升至 `0.3.0-rc.4`（`cordis ^4.2.1`、`schemastery ~3.20.1`）；peerDependencies 维持 `^0.3.0-rc.2`，继续覆盖 rc.2 到 rc.4。
@@ -77,32 +83,32 @@ DeepSeek Harness（DSH）的 CodeBuddy CLI 插件，包名为 `@elgalas/dsh-suba
 
 ### 系统要求
 
-- 此版本在 dsh `0.3.0-rc.4` 上验证，专用子代理工具使用新版 `startActivation` 接口。
+- 此版本在 dsh `0.3.0-rc.5` 上验证，专用子代理工具使用新版 `startActivation` 接口。
 - CodeBuddy CLI 已安装并登录（子进程继承登录态）。CLI 需要支持 `--strict-mcp-config`，已在 `2.184.0` 验证该参数。
 - 需运行在**带 `webServer` 服务的 profile**（如 `web`）：`bridgeMode: mcp` 依赖它挂
   MCP 端点；拿不到该服务时端点不注册，`--mcp-config` 不注入（不会报错，但工具桥不可用）
 
 ### 安装插件
 
-`@elgalas/dsh-mcp-tool-server` 由宿主 profile 提供。dsh 0.3 需要包含 0.3 适配的共享包 `0.1.5`（MCP 路由匿名放行与根工具注册表 `getAll`，并同步到 rc.4 验证基线）。先安装共享包，再把 CodeBuddy 插件装入同一个 profile。用桌面版时，在「插件」页面按此顺序添加两个来源。
+`@elgalas/dsh-mcp-tool-server` 由宿主 profile 提供。dsh 0.3 需要包含 0.3 适配的共享包 `0.1.6`（MCP 路由匿名放行与根工具注册表 `getAll`，并同步到 rc.5 验证基线）。先安装共享包，再把 CodeBuddy 插件装入同一个 profile。用桌面版时，在「插件」页面按此顺序添加两个来源。
 
 从旧包名迁移时，先确认同一 profile 内使用共享工具桥的其他插件也支持新包名。然后卸载旧 CodeBuddy 插件和旧共享包（`@flg1217/dsh-mcp-tool-server` 或更早的 `@flg1217/dsh-mcp`），再按下面顺序安装。新包沿用原有配置条目 ID。
 
 从 GitHub 安装（先装共享包，再装 CodeBuddy 插件）：
 
 ```bash
-# 共享包钉 0.1.5 标签，含 0.3 适配
-dsh plugin --profile web add github:Elgalas/dsh-mcp-tool-server#v0.1.5
-# 插件钉 0.1.6 提交
+# 共享包钉 0.1.6 标签，含 0.3 适配
+dsh plugin --profile web add github:Elgalas/dsh-mcp-tool-server#v0.1.6
+# 插件钉 0.1.7 提交
 # 例如 github:Elgalas/dsh-subagent-codebuddy#<commit>
 dsh plugin --profile web add github:Elgalas/dsh-subagent-codebuddy
 ```
 
-使用本地安装包时（共享包 0.1.5 为 0.3 适配版）：
+使用本地安装包时（共享包 0.1.6 为 0.3 适配版）：
 
 ```bash
-dsh plugin --profile web add ./elgalas-dsh-mcp-tool-server-0.1.5.tgz
-dsh plugin --profile web add ./elgalas-dsh-subagent-codebuddy-0.1.6.tgz
+dsh plugin --profile web add ./elgalas-dsh-mcp-tool-server-0.1.6.tgz
+dsh plugin --profile web add ./elgalas-dsh-subagent-codebuddy-0.1.7.tgz
 ```
 
 从源码目录安装时，pnpm 可能创建本地链接，导致插件从源码目录解析依赖，找不到装在 profile 里的共享包。更新现有的链接安装时，先从该 profile 移除旧的 CodeBuddy 插件，再安装打包产物。
@@ -319,7 +325,7 @@ pnpm test           # vitest 单元测试
 pnpm typecheck      # tsc --noEmit
 ```
 
-> 本地构建从独立的 `Elgalas/dsh-mcp-tool-server` 仓库获取固定提交的共享包。运行时由 profile 安装同版本的共享模块，满足插件的 peer dependency。dsh 0.3 需要 0.1.5 适配版（peer `^0.3.0-rc.2`、MCP 路由 `anonymous`、`tools.getAll`，并同步到 rc.4 验证基线）。
+> 本地构建从独立的 `Elgalas/dsh-mcp-tool-server` 仓库获取固定提交的共享包。运行时由 profile 安装同版本的共享模块，满足插件的 peer dependency。dsh 0.3 需要 0.1.6 适配版（peer `^0.3.0-rc.2`、MCP 路由 `anonymous`、`tools.getAll`，并同步到 rc.5 验证基线）。
 
 ### 分发与发布
 
